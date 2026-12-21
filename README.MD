@@ -3,11 +3,13 @@
 
 ### 专注短剧的桌面播放器
 
+**聚合红果、喜番、河马、火龙等短剧平台，支持一键安装新站源**
+<br>
 **小体积 · 免安装 · 免登录 · 零广告 · 跨平台 · 跨设备 · 满配体验 · 为刷剧而生**
 
 <p>
 <img src="https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20%7C%20Linux-3b82f6?style=flat-square" alt="Platform">
-<img src="https://img.shields.io/badge/Size-仅约%206MB-22c55e?style=flat-square" alt="Size">
+<img src="https://img.shields.io/badge/Size-仅约%2010MB-22c55e?style=flat-square" alt="Size">
 <img src="https://img.shields.io/badge/Setup-免安装-14b8a6?style=flat-square" alt="Setup">
 <img src="https://img.shields.io/badge/Ads-零广告-ef4444?style=flat-square" alt="Ads">
 </p>
@@ -82,8 +84,8 @@ Windows · macOS · Linux 全平台，免安装，双击即用
 ![](assets/5.png)
 ![](assets/6.png)
 ![](assets/13.png)
-![](assets/14.png)
 ![](assets/9.png)
+![](assets/14.png)
 ![](assets/7.png)
 
 ### 蜂巢移动端界面

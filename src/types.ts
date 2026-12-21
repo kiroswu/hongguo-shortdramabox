@@ -10,6 +10,10 @@ export interface Episode {
   duration: number;
   cover: string;
   locked: boolean;
+  /** 宿主 catalog 下发：本集点赞数 / 评论数 / 当前账号是否已赞。 */
+  likeCount?: number;
+  commentCount?: number;
+  liked?: boolean;
   vertical?: boolean | null;
 }
 
@@ -150,6 +154,96 @@ export interface PlayInfo {
   qualities: Quality[];
   default: string;
   resumeSec: number;
+}
+
+/** 弹幕（宿主 Danmaku 返回，字段与官方前端对齐）。 */
+export interface Danmaku {
+  id: string;
+  userId: string;
+  text: string;
+  timeMs: number;
+  color: string;
+  likeCount: number;
+  liked: boolean;
+}
+
+/** 评论 / 回复（宿主 Comments / Replies 返回，字段与官方前端对齐）。 */
+export interface Comment {
+  id: string;
+  userId: string;
+  replyTo: string;
+  userName: string;
+  avatar: string;
+  text: string;
+  likeCount: number;
+  liked: boolean;
+  replyCount: number;
+  createTime: number;
+  score: number;
+  scoreNote: string;
+}
+
+export interface CommentPage {
+  items: Comment[];
+  cursor: string;
+  hasMore: boolean;
+  total: number;
+}
+
+/** 剧评标签 / 剧评分页（宿主 Reviews 返回，继承评论分页字段）。 */
+export interface ReviewTag {
+  name: string;
+  count: number;
+}
+
+export interface ReviewPage extends CommentPage {
+  score: number;
+  scoreCount: number;
+  tags: ReviewTag[];
+}
+
+/** 相关推荐（宿主 Related 返回：同系列作品 + 猜你喜欢）。 */
+export interface RelatedSeries {
+  works: Series[];
+  guess: Series[];
+}
+
+/** 分享链接结果（宿主 ShareLink 生成官方短链，失败回退长链）。 */
+export interface ShareLinkResult {
+  text: string;
+  url: string;
+  short?: boolean;
+}
+
+/** 上新日历（宿主 Calendar 返回，dates/today 由服务端下发，不在前端推算）。 */
+export interface CalendarPage {
+  items: Reservation[];
+  cursor: string;
+  hasMore: boolean;
+  dates: string[];
+  date: string;
+  today: string;
+}
+
+/** 界面皮肤：宿主 SkinStatus / SkinInfo 的精简契约副本。 */
+export interface SkinInfo {
+  id: string;
+  name: string;
+  version: string;
+  author: string;
+  apiVersion: number;
+  installedAt: number;
+  manifest: boolean;
+  active: boolean;
+  /** 目录里仍有 index.html；false 表示文件被外部删过。 */
+  intact: boolean;
+}
+
+export interface SkinStatus {
+  apiVersion: number;
+  activeId: string;
+  skins: SkinInfo[];
+  reverted: { id: string; at: number; reason: string } | null;
 }
 
 export interface Reservation {

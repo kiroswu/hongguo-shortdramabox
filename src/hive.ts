@@ -48,6 +48,7 @@ export function installHiveBridge() {
   window.__hgHive = true;
   document.documentElement.classList.add("hive");
   const noop = () => Promise.resolve(null);
+  let maximised = false;
   window.shortdramabox = {
     api: new Proxy({}, { get: (_target, method) => (...args: unknown[]) => call(String(method), args) }),
     runtime: {
@@ -64,6 +65,11 @@ export function installHiveBridge() {
       WindowIsFullscreen: () => !!document.fullscreenElement,
       WindowIsMinimised: () => document.visibilityState === "hidden",
       WindowIsBackgrounded: () => document.visibilityState === "hidden",
+      WindowToggleMaximise: () => {
+        maximised = !maximised;
+        return Promise.resolve(maximised);
+      },
+      WindowIsMaximised: () => maximised,
       BrowserOpenURL: (url: unknown) => window.open(String(url), "_blank", "noopener"),
       WindowStartDragging: () => null,
       WindowMinimise: noop,
@@ -77,6 +83,7 @@ export function installHiveBridge() {
       WindowSetSkipTaskbar: noop,
       WindowSetZoom: noop,
       Quit: noop,
+      Restart: noop,
       UiReady: noop,
     },
   };

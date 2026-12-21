@@ -1,7 +1,32 @@
 /** 共享 UI：取数 hook、封面降级、海报卡、横向货架、图标。 */
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
+import { shell } from "./bridge";
 import type { Series } from "./types";
+
+/* ------------------------------------------------------------------ */
+/* 窗口最大化状态（宿主异步 / 蜂巢同步，两种都兼容）                    */
+/* ------------------------------------------------------------------ */
+
+export function useMaximised(): [boolean, () => void] {
+  const [maximised, setMaximised] = useState(false);
+  const sync = useCallback(() => {
+    const value = shell.isMaximised();
+    if (value && typeof (value as Promise<boolean>).then === "function") {
+      (value as Promise<boolean>).then((state) => setMaximised(!!state), () => {});
+    } else {
+      setMaximised(!!value);
+    }
+  }, []);
+  useEffect(() => { sync(); }, [sync]);
+  const toggle = useCallback(() => {
+    shell.maximise();
+    // 宿主是异步命令：本地先翻转保证反馈即时，随后用宿主状态校准。
+    setMaximised((value) => !value);
+    window.setTimeout(sync, 220);
+  }, [sync]);
+  return [maximised, toggle];
+}
 
 /* ------------------------------------------------------------------ */
 /* 取数                                                                */
@@ -131,6 +156,21 @@ export function metaLine(series: Series): string {
   return bits.join(" · ") || (series.tags ?? []).slice(0, 2).join(" / ");
 }
 
+/** 数量缩写：>=10000 显示「x.x万」，低于 1 万显示整数；0 由调用方决定占位文案。 */
+export function formatCount(value: number): string {
+  const n = Math.max(0, Math.floor(value || 0));
+  if (n < 10000) return String(n);
+  return `${(n / 10000).toFixed(1).replace(/\.0$/, "")}万`;
+}
+
+/** 评论/剧评时间：宿主下发秒级时间戳（也可能是毫秒）。 */
+export function timeText(ts: number): string {
+  if (!ts) return "";
+  const date = new Date(ts > 1e12 ? ts : ts * 1000);
+  if (Number.isNaN(date.getTime())) return "";
+  return `${date.getMonth() + 1}/${date.getDate()}`;
+}
+
 /** 横向货架：滚轮不够用时用左右按钮（渐变遮罩提示还有内容）。 */
 export function Shelf(props: { title: string; note?: string; children: ReactNode; more?: () => void }) {
   const scroller = useRef<HTMLDivElement | null>(null);
@@ -177,6 +217,24 @@ const PATHS: Record<string, ReactNode> = {
   mute: <><path d="M4 10v4h3l4 3V7l-4 3H4Z" /><path d="M16 10l4 4M20 10l-4 4" /></>,
   next: <><path d="M6 5l8 7-8 7V5Z" /><path d="M17 5v14" /></>,
   expand: <path d="M4 9V4h5M20 15v5h-5M15 4h5v5M9 20H4v-5" />,
+  compress: <path d="M9 4v5H4M15 20v-5h5M20 9h-5V4M4 15h5v5" />,
+  sun: <><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></>,
+  moon: <path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z" />,
+  minus: <path d="M5 12h14" />,
+  square: <rect x="6" y="6" width="12" height="12" />,
+  restore: <><path d="M8 8V5h11v11h-3" /><rect x="5" y="8" width="11" height="11" /></>,
+  danmaku: <><path d="M3 6h13M3 10h18M3 14h11M3 18h8" /><path d="M19 4v5M17 6h4" /></>,
+  episodes: <><rect x="4" y="4" width="16" height="16" /><path d="M4 9h16M9 9v11" /></>,
+  filter: <><path d="M4 6h16M7 12h10M10 18h4" /></>,
+  check: <path d="M5 12.5l4.5 4.5L19 7" />,
+  grid: <><rect x="4" y="4" width="7" height="7" /><rect x="13" y="4" width="7" height="7" /><rect x="4" y="13" width="7" height="7" /><rect x="13" y="13" width="7" height="7" /></>,
+  comment: <path d="M4 5h16v11H9l-5 4V5Z" />,
+  share: <><circle cx="18" cy="5" r="2.5" /><circle cx="6" cy="12" r="2.5" /><circle cx="18" cy="19" r="2.5" /><path d="m8.2 10.8 7.6-4.4M8.2 13.2l7.6 4.4" /></>,
+  thumb: <path d="M7 10v10H4V10h3Zm0 0 4.5-7a2 2 0 0 1 3 1.7V9h4.2a2 2 0 0 1 2 2.4l-1.3 6.5a2 2 0 0 1-2 1.6H7" />,
+  home: <><path d="M3 11 12 3l9 8" /><path d="M6 10v10h12V10" /></>,
+  compass: <><circle cx="12" cy="12" r="8.5" /><path d="m15.5 8.5-2 5-5 2 2-5 5-2Z" /></>,
+  chart: <><path d="M4 20V4M4 20h16" /><path d="M8 16v-4M12 16V8M16 16v-6" /></>,
+  user: <><circle cx="12" cy="8" r="3.5" /><path d="M5 20c0-3.5 3-6 7-6s7 2.5 7 6" /></>,
 };
 
 export function Icon(props: { name: keyof typeof PATHS | string; size?: number; filled?: boolean }) {

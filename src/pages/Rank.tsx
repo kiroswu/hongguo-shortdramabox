@@ -5,8 +5,8 @@ import { api } from "../bridge";
 import type { RankCategory, RankItem } from "../types";
 import { Cover, Empty, ErrorNote, Icon, Spinner, useAsync } from "../ui";
 
-export function Rank(props: { nav: Nav }) {
-  const panel = useAsync(() => api.rankPanel(), []);
+export function Rank(props: { nav: Nav; refreshToken: number }) {
+  const panel = useAsync(() => api.rankPanel(), [props.refreshToken]);
   const categories: RankCategory[] = panel.data ?? [];
   const [cat, setCat] = useState("");
   const [sub, setSub] = useState("");
@@ -19,7 +19,7 @@ export function Rank(props: { nav: Nav }) {
   }, [categories]);
 
   const current = categories.find((entry) => entry.id === cat);
-  const page = useAsync(() => (cat ? api.rank({ selected: cat, sub }) : Promise.resolve(null)), [cat, sub]);
+  const page = useAsync(() => (cat ? api.rank({ selected: cat, sub }) : Promise.resolve(null)), [cat, sub, props.refreshToken]);
   const [extra, setExtra] = useState<RankItem[]>([]);
   const [cursor, setCursor] = useState("");
   const [hasMore, setHasMore] = useState(false);

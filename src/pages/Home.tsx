@@ -6,12 +6,12 @@ import { toast } from "../toast";
 import type { FeedItem, HistoryItem, Series } from "../types";
 import { Cover, Empty, ErrorNote, Icon, Poster, Shelf, Spinner, useAsync } from "../ui";
 
-export function Home(props: { nav: Nav }) {
+export function Home(props: { nav: Nav; refreshToken: number }) {
   const [tab, setTab] = useState("16");
-  const categories = useAsync(() => api.feedCategories(), []);
-  const feed = useAsync(() => api.recommend(tab), [tab]);
-  const history = useAsync(() => api.history("", false), []);
-  const hot = useAsync(() => api.rank({ selected: "all", sub: "ranklist_hot_sc" }), []);
+  const categories = useAsync(() => api.feedCategories(), [props.refreshToken]);
+  const feed = useAsync(() => api.recommend(tab), [tab, props.refreshToken]);
+  const history = useAsync(() => api.history("", false), [props.refreshToken]);
+  const hot = useAsync(() => api.rank({ selected: "all", sub: "ranklist_hot_sc" }), [props.refreshToken]);
 
   const items = feed.data?.items ?? [];
   const heroes = useMemo(() => items.slice(0, 4), [items]);

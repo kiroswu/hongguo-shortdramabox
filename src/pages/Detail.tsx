@@ -1,10 +1,11 @@
-/** 剧集详情：全幅背景 + 海报 + 动作区 + 选集网格。 */
+/** 剧集详情：全幅背景 + 海报 + 动作区 + 选集/剧评/相关推荐三标签。 */
 import { useEffect, useState } from "react";
 import type { Nav } from "../App";
 import { api } from "../bridge";
 import { toast } from "../toast";
-import type { Episode, Series } from "../types";
-import { Cover, ErrorNote, Icon, Spinner, useAsync } from "../ui";
+import type { Episode, RelatedSeries, Series } from "../types";
+import { Cover, Empty, ErrorNote, Icon, Poster, Spinner, useAsync } from "../ui";
+import { DetailReviews } from "./DetailReviews";
 
 export function Detail(props: { nav: Nav; id: string }) {
   const state = useAsync(() => api.detail(props.id), [props.id]);
@@ -13,7 +14,8 @@ export function Detail(props: { nav: Nav; id: string }) {
   if (state.loading) return <div className="page"><Spinner label="正在打开剧集" /></div>;
   if (state.error || !series) return <div className="page"><ErrorNote message={state.error ?? "剧集不存在"} onRetry={props.nav.back} /></div>;
 
-  return <DetailBody nav={props.nav} series={series} />;
+  // 详情间直接跳转时强制重建正文，避免 useState(initial) 留着上一部剧的评分/收藏态。
+  return <DetailBody key={series.id} nav={props.nav} series={series} />;
 }
 
 function DetailBody(props: { nav: Nav; series: Series }) {
@@ -21,16 +23,29 @@ function DetailBody(props: { nav: Nav; series: Series }) {
   const [series, setSeries] = useState(initial);
   const [following, setFollowing] = useState(false);
   const [busy, setBusy] = useState("");
+  const [tab, setTab] = useState<"episodes" | "reviews" | "related">("episodes");
+  /** 评分优先取剧评接口（实时），详情字段只作回退；与内置皮肤同一口径。 */
+  const [reviewScore, setReviewScore] = useState(0);
 
   useEffect(() => {
     let alive = true;
     void api.isFollowingUpdate(initial.id).then((value) => { if (alive) setFollowing(!!value); }, () => {});
+    // 非阻塞：详情接口的 score 经常为空，剧评接口的 credibility_score 才是稳定来源。
+    void api.reviews(initial.id, "").then(
+      (page) => { if (alive) setReviewScore(page.score > 0 && page.score <= 10 ? page.score : 0); },
+      () => { if (alive) setReviewScore(0); },
+    );
     return () => { alive = false; };
   }, [initial.id]);
+
+  /** 只认 (0, 10]：服务端「无评分」下发 -1，直接渲染会显示「-1.0 分」。 */
+  const rawScore = reviewScore || Number(series.score) || 0;
+  const score = rawScore > 0 && rawScore <= 10 ? rawScore : 0;
 
   const playable = series.episodes.filter((episode) => !episode.locked && episode.videoId);
   const resumeIndex = Math.max(1, series.watchedEpisode || series.startEpisode || 1);
   const resume = playable.find((episode) => episode.index === resumeIndex) ?? playable[0];
+  const likeVideoId = resume?.videoId ?? playable[0]?.videoId ?? series.startVideoId;
 
   const play = (episode?: Episode | null) => {
     const target = episode ?? resume;
@@ -44,6 +59,15 @@ function DetailBody(props: { nav: Nav; series: Series }) {
     setBusy("fav");
     void api.setFavorite(series.id, next)
       .then(() => toast(next ? "已加入收藏" : "已取消收藏"), () => { setSeries((prev) => ({ ...prev, favorited: !next })); toast("操作失败"); })
+      .finally(() => setBusy(""));
+  };
+
+  const toggleLike = () => {
+    const next = !series.liked;
+    setSeries({ ...series, liked: next });
+    setBusy("like");
+    void api.setLike(series.id, likeVideoId, next)
+      .then(() => toast(next ? "已点赞" : "已取消点赞"), () => { setSeries((prev) => ({ ...prev, liked: !next })); toast("操作失败"); })
       .finally(() => setBusy(""));
   };
 
@@ -76,9 +100,9 @@ function DetailBody(props: { nav: Nav; series: Series }) {
           <div className="eyebrow">{series.multiSeason ? `第 ${series.seasonIndex + 1} 季` : "SHORT DRAMA"}</div>
           <h1>{series.title}</h1>
           <div className="detail-meta">
-            {series.score ? <span className="hero-score">{series.score}</span> : null}
             <span>{series.episodeCount ? `全 ${series.episodeCount} 集` : "集数待定"}</span>
-            {series.status ? <span>{series.status}</span> : null}
+            {/* 宿主 status 常自带「全xx集」，已单独展示集数时过滤掉，避免重复。 */}
+            {series.status && !series.status.includes("集") ? <span>{series.status}</span> : null}
             {series.heat ? <span>{series.heat}</span> : null}
             {(series.tags ?? []).map((tag) => <span key={tag} className="hero-tag">{tag}</span>)}
           </div>
@@ -99,31 +123,84 @@ function DetailBody(props: { nav: Nav; series: Series }) {
             <button className={`btn${series.favorited ? " on" : ""}`} type="button" disabled={busy === "fav"} onClick={toggleFavorite}>
               <Icon name="heart" size={15} filled={series.favorited} /> {series.favorited ? "已收藏" : "收藏"}
             </button>
+            <button className={`btn${series.liked ? " on" : ""}`} type="button" disabled={busy === "like" || !likeVideoId} onClick={toggleLike}>
+              <Icon name="star" size={15} filled={series.liked} /> {series.liked ? "已点赞" : "点赞"}
+            </button>
           </div>
+        </div>
+        <div className="detail-score" title="观众评分">
+          <span className="detail-score-label">观众评分</span>
+          <b>{score ? score.toFixed(1) : "—"}</b>
+          <span className="detail-score-unit">{score ? "/ 10" : "暂无评分"}</span>
+          <span className="detail-score-bar"><i style={{ width: `${score * 10}%` }} /></span>
         </div>
       </div>
 
       <section className="episodes">
-        <header>
-          <h2>选集</h2>
-          <span>{playable.length} 集可播放</span>
-        </header>
-        <div className="ep-grid">
-          {series.episodes.map((episode) => (
-            <button
-              key={episode.videoId || episode.index}
-              className={`ep${episode.locked ? " locked" : ""}${episode.index === series.watchedEpisode ? " seen" : ""}`}
-              type="button"
-              disabled={episode.locked || !episode.videoId}
-              onClick={() => play(episode)}
-              title={episode.locked ? "需要解锁" : episode.title}
-            >
-              <span className="ep-no">{String(episode.index).padStart(2, "0")}</span>
-              <span className="ep-dur">{episode.locked ? "锁" : clock(episode.duration)}</span>
-            </button>
-          ))}
+        <div className="detail-tabs">
+          <button className={tab === "episodes" ? "on" : ""} type="button" onClick={() => setTab("episodes")}>
+            <i>01</i>选集 <span>{playable.length} 集可播</span>
+          </button>
+          <button className={tab === "reviews" ? "on" : ""} type="button" onClick={() => setTab("reviews")}>
+            <i>02</i>剧评 <span>观众说</span>
+          </button>
+          <button className={tab === "related" ? "on" : ""} type="button" onClick={() => setTab("related")}>
+            <i>03</i>相关推荐 <span>接着看</span>
+          </button>
         </div>
+        <div className="detail-tabs-rule" />
+
+        {tab === "episodes" ? (
+          <div className="ep-grid">
+            {series.episodes.map((episode) => (
+              <button
+                key={episode.videoId || episode.index}
+                className={`ep${episode.locked ? " locked" : ""}${episode.index === series.watchedEpisode ? " seen" : ""}`}
+                type="button"
+                disabled={episode.locked || !episode.videoId}
+                onClick={() => play(episode)}
+                title={episode.locked ? "需要解锁" : episode.title}
+              >
+                <span className="ep-no">{String(episode.index).padStart(2, "0")}</span>
+                <span className="ep-dur">{episode.locked ? "锁" : clock(episode.duration)}</span>
+              </button>
+            ))}
+          </div>
+        ) : null}
+        {tab === "reviews" ? <DetailReviews seriesId={series.id} /> : null}
+        {tab === "related" ? <RelatedPanel seriesId={series.id} nav={props.nav} /> : null}
       </section>
+    </div>
+  );
+}
+
+function RelatedPanel({ seriesId, nav }: { seriesId: string; nav: Nav }) {
+  const state = useAsync(() => api.related(seriesId), [seriesId]);
+  const data = state.data as RelatedSeries | null | undefined;
+  const works = data?.works ?? [];
+  const guess = data?.guess ?? [];
+  if (state.loading) return <Spinner label="正在找相关的剧" />;
+  if (state.error) return <ErrorNote message={state.error} />;
+  if (!works.length && !guess.length) return <Empty title="暂时没有相关推荐" />;
+  const open = (item: Series) => nav.go({ name: "detail", id: item.id });
+  return (
+    <div className="related-panel">
+      {works.length ? (
+        <div className="related-group">
+          <h3><i>/</i> 同系列作品 <span>{works.length} 部</span></h3>
+          <div className="related-grid">
+            {works.map((item) => <Poster key={item.id} series={item} onOpen={open} />)}
+          </div>
+        </div>
+      ) : null}
+      {guess.length ? (
+        <div className="related-group">
+          <h3><i>/</i> 猜你喜欢 <span>{guess.length} 部</span></h3>
+          <div className="related-grid">
+            {guess.map((item) => <Poster key={item.id} series={item} onOpen={open} />)}
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

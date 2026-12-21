@@ -13,7 +13,7 @@ import { Cover, Empty, ErrorNote, Icon, Poster, Spinner } from "../ui";
 const MAX_CHIPS = 14;
 
 /**
- * 写死的筛选条件
+ * 写死的筛选条件（与内置皮肤 `Search.tsx` 的 FILTER_GROUPS 一致）。
  * 不依赖 `SelectorPanel`：那个接口在部分设备/风控状态下会返回空，导致「筛选栏消失」。
  * key 与选项 id 都是后端 `Category` 认识的中文原值，不能翻译。
  */
@@ -61,7 +61,7 @@ const FILTER_GROUPS: FilterGroup[] = [
 ];
 
 
-export function Discover(props: { nav: Nav }) {
+export function Discover(props: { nav: Nav; refreshToken: number }) {
   const [selected, setSelected] = useState<Record<string, string[]>>({});
   const [query, setQuery] = useState("");
   const [submitted, setSubmitted] = useState("");
@@ -102,12 +102,12 @@ export function Discover(props: { nav: Nav }) {
     }
   };
 
-  // 筛选/搜索词变化后重新取第一页；搜索词优先于筛选。
+  // 筛选/搜索词变化或菜单再次点击时重新取第一页；搜索词优先于筛选。
   // 注意：**不能**在 submitted 非空时直接 return —— 那会让「回车搜索」只改标签不取数。
   useEffect(() => {
     void load(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selected, submitted]);
+  }, [selected, submitted, props.refreshToken]);
 
   // 搜索联想：220ms 去抖，最多 6 条。
   useEffect(() => {
