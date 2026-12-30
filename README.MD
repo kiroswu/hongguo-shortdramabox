@@ -3,12 +3,12 @@
 
 ### 专注短剧的桌面播放器
 
-**聚合红果、喜番、河马、火龙等短剧平台，支持一键安装新站源**
+**聚合红果、喜番、河马、火龙、七猫、星芽、大芒、酷我、爱看机器人、韩小圈等短/长剧平台，支持一键安装新站源，持续扩展**
 <br>
 **小体积 · 免安装 · 免登录 · 零广告 · 跨平台 · 跨设备 · 满配体验 · 为刷剧而生**
 
 <p>
-<img src="https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20%7C%20Linux-3b82f6?style=flat-square" alt="Platform">
+<img src="https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20%7C%20Linux%20%7C%20Android%20%7C%20iOS-3b82f6?style=flat-square" alt="Platform">
 <img src="https://img.shields.io/badge/Size-仅约%2010MB-22c55e?style=flat-square" alt="Size">
 <img src="https://img.shields.io/badge/Setup-免安装-14b8a6?style=flat-square" alt="Setup">
 <img src="https://img.shields.io/badge/Ads-零广告-ef4444?style=flat-square" alt="Ads">
@@ -26,7 +26,7 @@
 <a href="https://share.feijipan.com/s/iYzFFXqV"><img src="https://img.shields.io/badge/网盘直下-免登录_·_无提取码-f97316?style=for-the-badge" alt="网盘直下 · 免登录 · 无提取码" height="36"></a>
 </p>
 
-Windows · macOS · Linux 全平台，免安装，双击即用
+Windows · macOS · Linux 全平台，免安装，双击即用；Android · iOS 原生软件
 
 <p><a href="https://github.com/kiroswu/hongguo-shortdramabox/releases/latest">GitHub Releases</a> · <a href="https://gitee.com/kiroswu/hongguo-shortdramabox/releases/">Gitee Releases</a> · <a href="https://share.feijipan.com/s/iYzFFXqV">网盘直下</a></p>
 
@@ -41,7 +41,7 @@ Windows · macOS · Linux 全平台，免安装，双击即用
 |  **免登录** | 无需登录、全功能畅享、记录全存在本地；支持账号登录，数据自动同步云端 |
 |  **免安装** | 绿色单文件，双击即可运行；删除即卸载，不留任何残留 |
 |  **零广告** | 无广告、无贴片、无弹窗，追剧过程不被打断 |
-|  **跨平台** | Windows / macOS / Linux 全平台覆盖，一致体验 |
+|  **跨平台** | Windows / macOS / Linux / Android / iOS 全平台覆盖，一致体验 |
 |  **跨设备** | **蜂巢服务覆盖局域网内所有设备**，TV电视、电脑、平板和手机无需额外下载和适配，连接无上限 |
 
 ## 二、功能特性
@@ -112,6 +112,8 @@ Windows · macOS · Linux 全平台，免安装，双击即用
 |  MacOS | Intel 芯片/Apple Silicon | [GitHub Releases](../../releases/latest) |
 | Linux | 主流桌面发行版 x86/ARM | [GitHub Releases](../../releases/latest) |
 | Headless主机 | 主机 / NAS / 云服务器 / 容器等无界面版Linux | [GitHub Releases](../../releases/latest) |
+| Android | Android 8.0 及以上 | [GitHub Releases](../../releases/latest) |
+| iOS |  iOS 15及以上，需Sideloadly自签或越狱 | [GitHub Releases](../../releases/latest) |
 
 > **国内用户**建议访问 Gitee 仓库的 [Releases](https://gitee.com/kiroswu/hongguo-shortdramabox/releases/) 页面下载，速度更快。下载后双击即可运行，无需安装；删除文件夹即完成卸载。
 
